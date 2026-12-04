@@ -102,6 +102,11 @@ While the package is pre-1.0 (`0.x`), any release may contain breaking changes.
 
 ### Added
 
+- `$errorProperty` on `JsonScraper` / `JsonListScraper` (via `JsonFieldMapping`) — the
+  dot-notation path of the field an API uses to report an error inside an HTTP 200
+  response (e.g. GimmeProxy's `{"error": "no more proxies left"}`). A non-empty value
+  there fails the source with `ScraperException('Source reported error: …')` instead of
+  a generic parse failure. Defaults to `null` (disabled), so bundled sources are unaffected.
 - `ProxyValidation::$httpTunnel` (`?MethodsValidation`) — a separate **CONNECT-tunnel-to-:80**
   capability check, distinct from `$http` (forward proxying). It reflects how a chained
   proxy / forward-proxy gateway reaches an exit (tunnel, then request), which many HTTP

@@ -35,6 +35,9 @@ abstract class JsonListScraper extends ProxyScraper
     protected function parse(string $body, ?string $protocol): Generator
     {
         $json = json_decode($body, true);
+
+        $this->throwOnReportedError($json);
+
         $list = $this->listPath !== null
             ? Arr::get($json, $this->listPath)
             : $json;
