@@ -111,6 +111,9 @@ foreach ($proxies->get() as $proxy) {
 
 ### Inspect per-source statistics
 
+Every source that ran is listed with its proxy count per protocol. A failed source
+shows `[]`, and its exception is available via [`errors()`](#handle-scraper-errors).
+
 ```php
 use IlmLV\ProxyScraper\LoadProxies;
 

@@ -99,6 +99,8 @@ While the package is pre-1.0 (`0.x`), any release may contain breaking changes.
   public contract to type-hint against.
 - `HeadersValidation`'s probe header set is now a `private const` instead of a
   per-instance property (no behavioural or output change).
+- `stats()` lists every source that ran, including a failed one with an empty count
+  (`[]`); its exception is in `errors()`. Previously a failed source was omitted.
 
 ### Added
 
@@ -142,6 +144,10 @@ While the package is pre-1.0 (`0.x`), any release may contain breaking changes.
 
 ### Fixed (behaviour)
 
+- Re-running a source replaces both its previous proxies and its previous error. A
+  source that succeeded and then failed no longer keeps its old proxies in
+  `get()`/`stats()`, and one that failed and then succeeded no longer keeps its old
+  error in `errors()`.
 - A source that throws a non-`ProxyScraperException` (e.g. `\TypeError`,
   `\RuntimeException` from a custom/buggy scraper) no longer aborts the whole batch.
   Any foreign throwable is wrapped in a `ScraperException` (with the original kept as

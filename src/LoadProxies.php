@@ -135,8 +135,8 @@ class LoadProxies
     /**
      * Run every registered scraper now and return $this for result access
      * (get()/stats()/errors()). Running is idempotent — each scraper's result
-     * replaces any previous one, so calling this more than once does not
-     * accumulate duplicates.
+     * and error replace any previous ones, so calling this more than once does
+     * not accumulate duplicates or stale errors.
      */
     public function all(): self
     {
@@ -186,7 +186,9 @@ class LoadProxies
 
     /**
      * Run a single registered scraper, storing its proxies or capturing the
-     * exception it raised. Internal step driven by all()/scheduled()/only().
+     * exception it raised. A failed source is stored with no proxies, so it still
+     * appears in stats(). Each run replaces both the previous result and the
+     * previous error of the source. Internal step driven by all()/scheduled()/only().
      *
      * @param class-string<ProxyScraper> $scraper
      */
@@ -194,17 +196,21 @@ class LoadProxies
     {
         $config = $this->scraperConfig[$scraper] ?? [];
 
+        unset($this->errors[$scraper]);
+
         try {
             $result = (new $scraper($this->httpClient, $config))->get();
 
             $this->proxies->push($scraper, iterator_to_array($result, false));
         } catch (ProxyScraperException $e) {
+            $this->proxies->push($scraper, []);
             $this->errors[$scraper] = $e;
         } catch (\Throwable $e) {
             // Honor the "a failing source never aborts the batch" guarantee even
             // when a source throws something other than a ProxyScraperException
             // (e.g. a custom scraper raising a \TypeError/\RuntimeException): wrap
             // it so errors() stays uniformly typed and the original is preserved.
+            $this->proxies->push($scraper, []);
             $this->errors[$scraper] = new ScraperException($e->getMessage(), (int) $e->getCode(), $e);
         }
     }

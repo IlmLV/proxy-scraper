@@ -56,6 +56,9 @@ class ScrapedProxyList
     }
 
     /**
+     * Proxy count per protocol for every stored source. A source with no proxies
+     * (including one that failed) is listed with an empty array.
+     *
      * @return array<string, array<string, int>>
      */
     public function stats(): array
