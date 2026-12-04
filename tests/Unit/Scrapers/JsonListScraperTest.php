@@ -50,6 +50,35 @@ class JsonListScraperTest extends TestCase
         iterator_to_array($scraper->get(), false);
     }
 
+    public function testErrorPropertyRejectsReportedError(): void
+    {
+        $client = MockClientFactory::fromString('{"error":"bad key"}');
+        $scraper = new class ($client) extends StubJsonListScraper {
+            protected ?string $listPath = 'data';
+            protected ?string $errorProperty = 'error';
+        };
+
+        $this->expectException(ScraperException::class);
+        $this->expectExceptionMessage('Source reported error: bad key');
+        iterator_to_array($scraper->get(), false);
+    }
+
+    public function testErrorPropertyPassesEmptyErrorList(): void
+    {
+        $body = json_encode([
+            'data' => [['ip' => '1.2.3.4', 'port' => '8080', 'protocol' => 'http']],
+            'errors' => [],
+        ]);
+        $scraper = new class (MockClientFactory::fromString($body)) extends StubJsonListScraper {
+            protected ?string $listPath = 'data';
+            protected ?string $errorProperty = 'errors';
+        };
+
+        $proxies = array_map('strval', iterator_to_array($scraper->get(), false));
+
+        $this->assertSame(['http://1.2.3.4:8080'], $proxies);
+    }
+
     public function testProtocolsMapForcesProtocolOverridingField(): void
     {
         // Items carry no protocol field; the map key supplies it per fetched list

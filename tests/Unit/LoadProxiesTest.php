@@ -11,6 +11,7 @@ use IlmLV\ProxyScraper\Sources\Monosans;
 use IlmLV\ProxyScraper\Tests\Support\MockClientFactory;
 use IlmLV\ProxyScraper\Tests\Support\ThrowingScraper;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 class LoadProxiesTest extends TestCase
@@ -35,6 +36,8 @@ class LoadProxiesTest extends TestCase
         $this->assertArrayHasKey(FreeProxyListNet::class, $errors);
         $this->assertInstanceOf(ProxyScraperException::class, $errors[FreeProxyListNet::class]);
         $this->assertSame([], $proxies->get());
+        // the failed source is still listed, with no proxies
+        $this->assertSame([FreeProxyListNet::class => []], $proxies->stats());
     }
 
     public function testForeignThrowableIsCapturedNotPropagated(): void
@@ -51,6 +54,7 @@ class LoadProxiesTest extends TestCase
         $this->assertInstanceOf(ProxyScraperException::class, $errors[ThrowingScraper::class]);
         $this->assertInstanceOf(\RuntimeException::class, $errors[ThrowingScraper::class]->getPrevious());
         $this->assertSame([], $proxies->get());
+        $this->assertSame([ThrowingScraper::class => []], $proxies->stats());
     }
 
     public function testRunsMultipleSourcesWithRoutedResponses(): void
@@ -90,6 +94,61 @@ class LoadProxiesTest extends TestCase
         // so proxies are not accumulated as duplicates.
         $loader->all();
         $this->assertCount(2, $loader->get());
+        $this->assertSame([FreeProxyListNet::class => ['http' => 2]], $loader->stats());
+    }
+
+    public function testStatsListsFailedSourceAlongsideSuccessfulOnes(): void
+    {
+        $client = MockClientFactory::router(function (string $method, string $url): MockResponse {
+            if (str_contains($url, 'free-proxy-list')) {
+                return new MockResponse('', ['http_code' => 500]);
+            }
+            return new MockResponse(MockClientFactory::load('Sources/text-list.txt'));
+        });
+
+        $proxies = LoadProxies::make([], $client)
+            ->only([FreeProxyListNet::class, Clarketm::class]);
+
+        $this->assertSame(
+            [
+                FreeProxyListNet::class => [],
+                Clarketm::class => ['http' => 3],
+            ],
+            $proxies->stats()
+        );
+        $this->assertSame([FreeProxyListNet::class], array_keys($proxies->errors()));
+    }
+
+    public function testReRunAfterFailureDropsPreviousProxies(): void
+    {
+        $client = new MockHttpClient([
+            new MockResponse(MockClientFactory::load('Sources/table-http.html')),
+            new MockResponse('', ['http_code' => 500]),
+        ]);
+
+        $loader = LoadProxies::make([], $client)->only(FreeProxyListNet::class);
+        $this->assertCount(2, $loader->get());
+
+        $loader->all();
+
+        $this->assertSame([], $loader->get());
+        $this->assertSame([FreeProxyListNet::class => []], $loader->stats());
+        $this->assertArrayHasKey(FreeProxyListNet::class, $loader->errors());
+    }
+
+    public function testReRunAfterSuccessDropsPreviousError(): void
+    {
+        $client = new MockHttpClient([
+            new MockResponse('', ['http_code' => 500]),
+            new MockResponse(MockClientFactory::load('Sources/table-http.html')),
+        ]);
+
+        $loader = LoadProxies::make([], $client)->only(FreeProxyListNet::class);
+        $this->assertArrayHasKey(FreeProxyListNet::class, $loader->errors());
+
+        $loader->all();
+
+        $this->assertSame([], $loader->errors());
         $this->assertSame([FreeProxyListNet::class => ['http' => 2]], $loader->stats());
     }
 

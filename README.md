@@ -111,6 +111,9 @@ foreach ($proxies->get() as $proxy) {
 
 ### Inspect per-source statistics
 
+Every source that ran is listed with its proxy count per protocol. A failed source
+shows `[]`, and its exception is available via [`errors()`](#handle-scraper-errors).
+
 ```php
 use IlmLV\ProxyScraper\LoadProxies;
 
@@ -241,6 +244,7 @@ use IlmLV\ProxyScraper\Scrapers\JsonScraper;
 class CustomGimmeProxy extends JsonScraper
 {
     protected string $url = 'https://gimmeproxy.com/api/getProxy';
+    protected ?string $errorProperty = 'error';
 }
 
 $proxies = LoadProxies::make()->only(CustomGimmeProxy::class);
@@ -249,6 +253,11 @@ foreach ($proxies->get() as $proxy) {
     echo $proxy . PHP_EOL;
 }
 ```
+
+`$errorProperty` names the JSON field an API uses to report an error in an HTTP 200
+response (GimmeProxy sends `{"error": "..."}` when no proxy matches). Such errors and
+HTTP failures — e.g. a 429 rate limit, with the status as the exception code — are
+reported via [`errors()`](#handle-scraper-errors).
 
 Bundled sources live in `src/Sources/`, one class per provider, named
 `<Provider>[Variant]` after the provider's identity — its domain or GitHub

@@ -45,6 +45,8 @@ abstract class JsonScraper extends ProxyScraper
     {
         $json = json_decode($response, true);
 
+        $this->throwOnReportedError($json);
+
         $host = Arr::get($json, $this->hostProperty);
         $port = Arr::get($json, $this->portProperty);
         $protocol ??= Arr::get($json, $this->protocolProperty);
