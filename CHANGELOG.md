@@ -197,6 +197,7 @@ While the package is pre-1.0 (`0.x`), any release may contain breaking changes.
 
 ### Internal
 
+- The CI unit matrix covers PHP 8.6 (8.1–8.6).
 - The four custom-`get()` sources (geonode, spys.me, blogspot, checkerproxy.net) now
   fetch through the shared `ProxyScraper::fetch()` / new `fetchUrl()` helper instead of
   re-implementing the GET-and-wrap-errors boilerplate; their requests now also honour

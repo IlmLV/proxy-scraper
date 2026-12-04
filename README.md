@@ -583,7 +583,7 @@ composer analyse         # PHPStan static analysis (level 10, offline)
 ```
 
 Continuous integration runs on GitHub Actions (see `.github/workflows/ci.yml`): the
-unit suite runs across PHP 8.1–8.5 with code-coverage reporting, PHPStan static
+unit suite runs across PHP 8.1–8.6 with code-coverage reporting, PHPStan static
 analysis runs as a separate gating job, and the live suite runs as a separate,
 non-blocking job on a weekly schedule (and on demand) so dead or drifting providers
 are caught early.
@@ -596,4 +596,4 @@ are caught early.
 - Add more proxy sources
 - ~~Create functional tests~~ ✅
 - ~~Monitor test coverage~~ ✅
-- Expand PHP compatibility (CI now covers PHP 8.1–8.5)
+- Expand PHP compatibility (CI now covers PHP 8.1–8.6)
