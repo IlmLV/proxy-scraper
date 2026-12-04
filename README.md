@@ -250,6 +250,11 @@ foreach ($proxies->get() as $proxy) {
 }
 ```
 
+The [GimmeProxy API reference](https://gimmeproxy.com/docs) documents the keyless
+limit of 50 requests per IP per day. Each successful lookup returns one proxy.
+When no proxy matches, the API can return HTTP 200 with an error object instead
+of the `ip` and `port` fields expected by `JsonScraper`.
+
 Bundled sources live in `src/Sources/`, one class per provider, named
 `<Provider>[Variant]` after the provider's identity — its domain or GitHub
 owner/repo (e.g. `FreeProxyListNet`, `ShiftyTR`), with a `Variant` suffix only when
